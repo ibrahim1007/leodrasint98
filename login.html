@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akses Terminal | LEODRA Institutional</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Sign-In Client -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <style>
+        /* --- GLOBAL SETTINGS --- */
+        html { font-size: 16px; height: 100%; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F5F7;
+            color: #1d1d1f;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        /* Desktop Zoom Adjustment (Tetap 85% untuk Laptop) */
+        @media (min-width: 1024px) { body { zoom: 0.85; } }
+
+        /* Typography */
+        h1, h2, h3 { font-family: 'Playfair Display', serif; letter-spacing: -0.01em; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* --- ANIMATION CLASSES --- */
+        .reveal-on-scroll {
+            opacity: 0;
+            transform: translateY(40px) scale(0.95);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+        
+        .reveal-on-scroll.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+
+        /* Buttons & Inputs Styles */
+        .btn-black {
+            background-color: #000;
+            color: white;
+            border-radius: 14px;
+            padding: 1.1rem;
+            font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 0.02em;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .btn-black:hover {
+            background-color: #1a1a1a;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .btn-social {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            border: 1px solid #e5e5ea;
+            background-color: white;
+            color: #1d1d1f;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-social:hover {
+            background-color: #f9f9fb;
+            border-color: #c7c7cc;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        /* Mobile Nav & Modal */
+        .mobile-nav-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 999; transform: translateX(100%); transition: transform 0.4s ease;
+            background: rgba(255,255,255,0.98);
+        }
+        .mobile-nav-overlay.open { transform: translateX(0); }
+        .mobile-nav-overlay ul { list-style: none; padding: 0; text-align: center; }
+        .mobile-nav-overlay ul li { margin: 24px 0; }
+        .mobile-nav-overlay ul li a { color: #000; font-size: 1.5rem; font-family: 'Playfair Display', serif; text-decoration: none; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s; }
+        .modal-overlay.open { opacity: 1; visibility: visible; }
+        .modal-content { background: white; padding: 3rem; border-radius: 28px; box-shadow: 0 40px 80px -12px rgba(0, 0, 0, 0.15); width: 90%; max-width: 400px; transform: scale(0.95); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); border: 1px solid rgba(255,255,255,0.8); }
+        .modal-overlay.open .modal-content { transform: scale(1); }
+    </style>
+</head>
+<body>
+
+    <!-- Notification Modal (General) -->
+    <div id="messageModal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-content text-center">
+            <div class="mb-6 flex justify-center">
+                <div class="w-16 h-16 bg-black rounded-2xl flex items-center justify-center shadow-lg">
+                    <i data-lucide="bell" class="w-8 h-8 text-white"></i>
+                </div>
+            </div>
+            <h3 id="messageModalTitle" class="text-2xl font-serif font-bold text-gray-900 mb-3">Notifikasi Sistem</h3>
+            <p id="messageModalContent" class="text-gray-500 mb-8 text-base leading-relaxed"></p>
+            <button onclick="closeMessageModal()" class="btn-black w-full justify-center">
+                Lanjutkan
+            </button>
+        </div>
+    </div>
+
+    <!-- LOGOUT Confirmation Modal -->
+    <div id="logoutModal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-content text-center">
+            <div class="mb-6 flex justify-center">
+                <div class="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center shadow-sm border border-red-100">
+                    <i data-lucide="log-out" class="w-8 h-8 text-red-500"></i>
+                </div>
+            </div>
+            <h3 class="text-2xl font-serif font-bold text-gray-900 mb-3">Konfirmasi Logout</h3>
+            <p class="text-gray-500 mb-8 text-sm leading-relaxed">Apakah Anda yakin ingin keluar dari sesi ini? Akses ke data terminal akan dihentikan.</p>
+            <div class="flex gap-4">
+                <button onclick="closeLogoutModal()" class="w-1/2 py-3 rounded-xl border border-gray-200 font-semibold text-gray-600 hover:bg-gray-50 transition">
+                    Batal
+                </button>
+                <button onclick="performLogout()" class="w-1/2 py-3 rounded-xl bg-red-600 font-semibold text-white hover:bg-red-700 shadow-md transition">
+                    Ya, Keluar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-nav-overlay" class="mobile-nav-overlay md:hidden">
+        <button class="absolute top-6 right-6 text-black text-4xl hover:opacity-50 transition" onclick="toggleMobileMenu()">&times;</button>
+        <ul>
+            <li>
+                <a href="index.html" onclick="toggleMobileMenu()" class="flex items-center justify-center gap-3">
+                    <i data-lucide="arrow-left" class="w-6 h-6"></i> Kembali
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- HEADER (Navigation) -->
+    <header class="bg-white/70 backdrop-blur-xl h-[80px] lg:h-[90px] flex items-center fixed top-0 z-50 w-full border-b border-gray-200/50 transition-all duration-300">
+        <div class="w-full max-w-[1600px] mx-auto flex justify-between items-center px-6 md:px-10 lg:px-16 relative">
+            <!-- Logo -->
+            <a href="index.html" class="flex items-center gap-3.5 cursor-pointer select-none group">
+                <div class="w-10 h-10 bg-black text-white flex items-center justify-center font-serif font-bold text-xl rounded-xl shadow-lg group-hover:bg-gray-800 transition-all duration-300">L</div>
+                <div class="flex flex-col justify-center">
+                    <span class="text-xl font-serif font-bold tracking-tight text-gray-900 leading-none">LLTCM</span>
+                    <span class="text-[10px] font-sans font-medium text-gray-400 tracking-[0.2em] uppercase leading-none mt-1">Institutional</span>
+                </div>
+            </a>
+            
+            <!-- Mobile Hamburger (Putih Transparan) -->
+            <button class="lg:hidden w-11 h-11 flex flex-col justify-center items-center gap-1.5 p-2 rounded-xl bg-white/60 backdrop-blur-md border border-white/40 shadow-sm hover:bg-white/90 transition-all active:scale-95" onclick="toggleMobileMenu()">
+                <div class="w-5 h-0.5 bg-black rounded-full"></div>
+                <div class="w-5 h-0.5 bg-black rounded-full"></div>
+                <div class="w-5 h-0.5 bg-black rounded-full"></div>
+            </button>
+
+            <!-- Desktop Nav -->
+            <nav class="hidden lg:flex items-center gap-6 xl:gap-10">
+                <a href="index.html" class="flex items-center gap-2 text-[15px] font-medium text-gray-500 hover:text-black px-5 py-2.5 rounded-full transition-all duration-300 hover:bg-gray-100/80">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Kembali ke Beranda</span>
+                </a>
+                <div class="h-8 w-px bg-gray-200 mx-2"></div>
+                <div class="flex items-center gap-4">
+                    <div class="px-4 py-1.5 bg-white/50 backdrop-blur-md rounded-full border border-gray-200 flex items-center gap-2 shadow-sm">
+                        <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">Secure Gateway v2.4</span>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN LOGIN CONTENT -->
+    <main class="flex-grow flex flex-col items-center justify-center p-6 relative w-full h-full min-h-screen">
+        
+        <!-- Background Ambient Decor -->
+        <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+            <div class="absolute top-[10%] right-[15%] w-[600px] h-[600px] bg-blue-50/50 rounded-full blur-[120px] mix-blend-multiply opacity-70 reveal-on-scroll"></div>
+            <div class="absolute bottom-[10%] left-[15%] w-[500px] h-[500px] bg-purple-50/50 rounded-full blur-[120px] mix-blend-multiply opacity-70 reveal-on-scroll delay-200"></div>
+        </div>
+
+        <!-- Central Login Card Wrapper -->
+        <div class="w-full flex justify-center items-center mt-28 md:mt-36 mb-8 reveal-on-scroll">
+            <div class="w-full max-w-[360px] md:max-w-[400px] bg-white rounded-[24px] shadow-[0_20px_70px_-10px_rgba(0,0,0,0.07)] border border-white/60 p-6 md:p-8 relative transition-all duration-500 hover:shadow-[0_30px_90px_-15px_rgba(0,0,0,0.1)]">
+                
+                <!-- Header Section -->
+                <div class="text-center mb-6">
+                    <div class="inline-block px-2.5 py-0.5 bg-gray-100 rounded-full text-[8px] md:text-[9px] font-bold uppercase tracking-widest text-gray-500 mb-3">Member Access Only</div>
+                    <h1 class="text-2xl md:text-4xl text-gray-900 mb-3 font-bold leading-tight">Keunggulan <br/> Institusional.</h1>
+                    <p class="text-gray-500 text-xs md:text-sm font-medium leading-relaxed max-w-sm mx-auto">
+                        Akses algoritma kelas dunia yang dirancang untuk presisi dan profitabilitas.
+                    </p>
+                </div>
+
+                <!-- VIEW 1: Login Form (Buttons) -->
+                <div id="login-view">
+                    <div class="space-y-4">
+                        <!-- Custom Styled Google Button -->
+                        <div class="relative w-full">
+                            <button class="btn-social group relative z-0 w-full flex items-center justify-center">
+                                <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                                </svg>
+                                <span class="text-sm font-semibold text-gray-700">Lanjutkan dengan Google</span>
+                            </button>
+                            
+                            <!-- Google Button (Invisible Overlay) -->
+                            <div class="absolute inset-0 opacity-0 z-10 overflow-hidden">
+                                <div id="g_id_onload" 
+                                     data-client_id="978765192475-ei64dtk50k39agto3g9b70blg41av878.apps.googleusercontent.com" 
+                                     data-callback="handleCredentialResponse" 
+                                     data-auto_select="false" 
+                                     data-itp_support="true" 
+                                     data-use_fedcm_for_prompt="false">
+                                </div>
+                                <div class="g_id_signin" 
+                                     data-type="standard" 
+                                     data-shape="rectangular" 
+                                     data-theme="outline" 
+                                     data-text="continue_with" 
+                                     data-size="large" 
+                                     data-logo_alignment="left"
+                                     data-width="1000">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Apple Button (Mock) -->
+                        <button onclick="handleAppleLoginMock()" 
+                                class="btn-social group w-full flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-3 text-black group-hover:scale-110 transition-transform" viewBox="0 0 384 512" fill="currentColor">
+                                <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 43.3-25.6 72.1 27.7 2.4 57.2-12.3 69.5-34.5z"/>
+                            </svg>
+                            <span class="text-sm font-semibold text-gray-700">Lanjutkan dengan Apple</span>
+                        </button>
+                    </div>
+
+                    <div class="mt-10 text-center border-t border-gray-100 pt-6">
+                        <p class="text-gray-400 text-xs md:text-sm font-medium">
+                            Belum memiliki akses? 
+                            <a href="index.html#join" class="text-black font-bold hover:underline transition-all ml-1">Ajukan Keanggotaan</a>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: Authenticated (User Profile & Masuk) -->
+                <div id="authenticated-view" class="hidden text-center py-4">
+                    
+                    <!-- Profile Card -->
+                    <div class="bg-gray-50 border border-gray-100 rounded-2xl p-5 flex items-center gap-4 mb-8 text-left transition-all hover:bg-gray-100 hover:border-gray-200">
+                        <!-- Dynamic Icon -->
+                        <div id="user-provider-icon" class="w-12 h-12 bg-white rounded-full flex flex-shrink-0 items-center justify-center shadow-sm border border-gray-100">
+                            <!-- Icon inserted via JS -->
+                        </div>
+                        
+                        <div class="overflow-hidden">
+                            <p class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-0.5">Akun Aktif</p>
+                            <p id="user-email-display" class="text-sm font-bold text-gray-900 truncate">user@example.com</p>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="space-y-3">
+                        <a href="beranda.html" class="btn-black w-full justify-center group shadow-xl">
+                            Masuk
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        </a>
+                        
+                        <button onclick="showLogoutConfirmation()" class="w-full py-3 text-sm font-medium text-red-500 hover:text-red-700 hover:bg-red-50 rounded-xl transition-all">
+                            Keluar / Logout
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- Footer Legal Text -->
+        <div class="mt-4 text-center reveal-on-scroll delay-100">
+            <p class="text-[10px] md:text-[11px] text-gray-400 font-medium tracking-wide uppercase">
+                Dilindungi oleh reCAPTCHA Enterprise.
+            </p>
+            <p class="text-[10px] md:text-[11px] text-gray-400 font-medium tracking-wide uppercase mt-1">
+                Data Anda dienkripsi dengan standar AES-256.
+            </p>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-50 py-12 md:py-20 border-t border-gray-200 reveal-on-scroll">
+        <div class="max-w-[1400px] mx-auto px-6 md:px-8 flex flex-col md:flex-row justify-between items-start gap-12 md:gap-16">
+            
+            <div class="w-full md:w-auto text-left">
+                <div class="flex items-center gap-3 mb-4 md:mb-6">
+                    <div class="w-8 h-8 bg-black text-white flex items-center justify-center font-serif font-bold rounded text-base">L</div>
+                    <div class="text-2xl font-serif font-bold">LLTCM</div>
+                </div>
+                <p class="text-gray-500 text-sm md:text-base max-w-sm font-light leading-relaxed">
+                    Jakarta
+                    <br class="hidden md:block"><br class="hidden md:block">
+                    <span class="block mt-3 md:mt-0">Mitra strategis untuk pertumbuhan aset dan manajemen risiko pribadi Anda.</span>
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-8 w-full md:w-auto md:flex md:gap-20 text-sm md:text-base text-gray-600 font-light text-left">
+                <div class="flex flex-col gap-3 md:gap-4">
+                    <span class="font-bold text-black uppercase tracking-widest text-xs">Perusahaan</span>
+                    <a href="#" class="hover:text-black transition-colors">Tentang</a>
+                    <a href="#" class="hover:text-black transition-colors">Karir</a>
+                    <a href="#" class="hover:text-black transition-colors">Investor</a>
+                </div>
+                <div class="flex flex-col gap-3 md:gap-4">
+                    <span class="font-bold text-black uppercase tracking-widest text-xs">Legal</span>
+                    <a href="#" class="hover:text-black transition-colors">Privasi</a>
+                    <a href="#" class="hover:text-black transition-colors">Syarat</a>
+                </div>
+                <div class="flex flex-col gap-3 md:gap-4">
+                    <span class="font-bold text-black uppercase tracking-widest text-xs">Sosial</span>
+                    <a href="#" class="hover:text-black transition-colors">Instagram</a>
+                    <a href="#" class="hover:text-black transition-colors">YouTube</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-[1400px] mx-auto px-6 md:px-8 mt-12 md:mt-20 text-xs md:text-sm text-gray-400 flex flex-col md:flex-row justify-between items-center gap-4 border-t border-gray-200 pt-8 md:pt-10 text-center md:text-left">
+            <p>&copy; 2026 LLTCM Long Term Capital Management. All rights reserved.</p>
+            <p>Designed for Excellence.</p>
+        </div>
+    </footer>
+
+    <!-- FLOATING WHATSAPP BUTTON -->
+    <a href="https://wa.me/6281234567890" target="_blank" class="fixed bottom-8 right-8 z-[100] group">
+        <div class="absolute inset-0 bg-green-500 rounded-full animate-ping opacity-20 group-hover:opacity-40 transition duration-300"></div>
+        <div class="relative bg-green-500 w-14 h-14 flex items-center justify-center rounded-full shadow-2xl hover:bg-green-600 hover:-translate-y-1 transition-all duration-300">
+            <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+            </svg>
+        </div>
+        <span class="absolute right-16 top-1/2 -translate-y-1/2 bg-black text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none whitespace-nowrap shadow-lg">
+            Hubungi Kami
+        </span>
+    </a>
+
+    <script>
+        // --- SCROLL ANIMATION ---
+        document.addEventListener("DOMContentLoaded", () => {
+            const observerOptions = { threshold: 0.15, rootMargin: "0px 0px -50px 0px" };
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) { entry.target.classList.add('active'); }
+                    else { entry.target.classList.remove('active'); }
+                });
+            }, observerOptions);
+            const hiddenElements = document.querySelectorAll('.reveal-on-scroll');
+            hiddenElements.forEach((el) => observer.observe(el));
+            
+            // Icon Init
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            
+            // Check auth state on load
+            updateUIState();
+        });
+
+        function toggleMobileMenu() {
+            const overlay = document.getElementById('mobile-nav-overlay');
+            overlay.classList.toggle('open');
+            document.body.classList.toggle('overflow-hidden');
+        }
+
+        // --- Auth Logic Update ---
+        
+        // Helper to parse JWT (for demo display purposes only)
+        function parseJwt(token) {
+            try {
+                var base64Url = token.split('.')[1];
+                var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateUIState() {
+            const token = localStorage.getItem("token");
+            const userStr = localStorage.getItem("user");
+            
+            const loginView = document.getElementById("login-view");
+            const authenticatedView = document.getElementById("authenticated-view");
+            const userEmailDisplay = document.getElementById("user-email-display");
+            const userProviderIcon = document.getElementById("user-provider-icon");
+            
+            if (token && userStr) {
+                // USER LOGGED IN
+                const user = JSON.parse(userStr);
+                loginView.classList.add("hidden");
+                authenticatedView.classList.remove("hidden");
+                
+                // Set Email
+                userEmailDisplay.textContent = user.email || "User";
+
+                // Set Icon based on provider
+                if (user.provider === 'google') {
+                    userProviderIcon.innerHTML = `
+                        <svg class="w-6 h-6" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                    `;
+                } else if (user.provider === 'apple') {
+                    userProviderIcon.innerHTML = `
+                        <svg class="w-6 h-6 text-black" viewBox="0 0 384 512" fill="currentColor"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 43.3-25.6 72.1 27.7 2.4 57.2-12.3 69.5-34.5z"/></svg>
+                    `;
+                }
+
+                // Initialize icons again for the arrow
+                lucide.createIcons();
+            } else {
+                // USER LOGGED OUT
+                loginView.classList.remove("hidden");
+                authenticatedView.classList.add("hidden");
+            }
+        }
+
+        // Mock Apple Login
+        function handleAppleLoginMock() {
+            localStorage.setItem("token", "mock-apple-token-123");
+            const userObj = { email: "apple.user@icloud.com", provider: 'apple' };
+            localStorage.setItem("user", JSON.stringify(userObj));
+            updateUIState();
+        }
+
+        // Handle Google Login Response
+        async function handleCredentialResponse(response) {
+            try {
+                // Decode token to get real email for display
+                const payload = parseJwt(response.credential);
+                const email = payload ? payload.email : "google.user@gmail.com";
+
+                // Save session
+                localStorage.setItem("token", response.credential);
+                const userObj = { email: email, provider: 'google' }; 
+                localStorage.setItem("user", JSON.stringify(userObj));
+                
+                // Update UI (Stay on page)
+                updateUIState();
+                
+            } catch (error) {
+                console.error(error);
+                openMessageModal("Terjadi kesalahan saat login.");
+            }
+        }
+        window.handleCredentialResponse = handleCredentialResponse;
+
+        // --- Logout Logic ---
+        function showLogoutConfirmation() {
+            const modal = document.getElementById('logoutModal');
+            modal.classList.add('open');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeLogoutModal() {
+            const modal = document.getElementById('logoutModal');
+            modal.classList.remove('open');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function performLogout() {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            updateUIState();
+            closeLogoutModal();
+        }
+
+        function openMessageModal(message) {
+            const modal = document.getElementById('messageModal');
+            document.getElementById('messageModalContent').innerText = message;
+            modal.classList.add('open');
+        }
+        function closeMessageModal() {
+            document.getElementById('messageModal').classList.remove('open');
+        }
+    </script>
+</body>
+</html>
